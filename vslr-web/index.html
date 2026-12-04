@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Language to Voice | VSLR Web Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <link rel="stylesheet" href="styles.css?v=4.5">
+</head>
+<body>
+
+  <!-- FLOATING TOP NAVIGATION BAR -->
+  <header class="navbar-wrapper">
+    <div class="floating-navbar">
+      <div class="nav-brand" id="navLogo">
+        <span class="brand-title">Sign Language to Voice</span>
+      </div>
+
+      <nav class="nav-links">
+        <button class="nav-item active" data-view="view-home">Home</button>
+        <button class="nav-item" data-view="view-translate">Translate</button>
+        <button class="nav-item" data-view="view-dictionary">Dictionary</button>
+        <button class="nav-item" id="btnChangeBackend" style="font-size:0.8rem; padding:4px 10px; border-radius:20px; background:#fef2f2; color:#dc2626; border:1px solid #fecaca; font-weight:600;" title="Đổi địa chỉ máy chủ nhận diện">🔴 Chưa kết nối AI</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="main-wrapper">
+
+    <!-- ======================================================== -->
+    <!-- SCREEN 1: HOME / HERO (Overview) -->
+    <!-- ======================================================== -->
+    <section id="view-home" class="page-view active">
+      <div class="hero-container">
+
+        <!-- Left Hero Content -->
+        <div class="hero-content">
+          <h1 class="hero-title">
+            Từ ký hiệu tiếng Việt<br>đến giọng nói
+          </h1>
+
+          <div class="hero-quote-card">
+            <p>
+              Nhận diện ký hiệu từ camera hoặc video, xem kết quả bằng văn bản và nghe phát âm tiếng Việt.
+            </p>
+          </div>
+
+          <div class="hero-actions">
+            <button class="btn-pill-primary" id="startTranslateBtn">
+              Bắt đầu nhận diện
+            </button>
+            <button class="btn-pill-secondary" id="exploreDictionaryBtn">
+              Khám phá 24 ký hiệu
+            </button>
+          </div>
+
+          <div class="hero-research-note">
+            <span>Đề tài nghiên cứu VSLR · Đại học Cần Thơ</span>
+          </div>
+        </div>
+
+        <!-- Right Hero Illustration (Matching Reference Cloud + User Uploaded Image) -->
+        <div class="hero-art-column">
+          <div class="illustration-bubble">
+            <!-- Mute speaker audio badge matching reference image -->
+            <div class="cloud-mute-badge" title="Tập trung thị giác - Ngôn ngữ ký hiệu">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="#334155">
+                <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+              </svg>
+            </div>
+            <img src="hero-sign.png" alt="Sign language communication between two people" class="hero-image-render">
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- SCREEN: REALTIME TRANSLATE (Direct Recognition Studio)   -->
+    <!-- ======================================================== -->
+    <section id="view-translate" class="page-view">
+      <div class="translate-container">
+
+        <!-- Signer Identification & Remote Storage Bar -->
+        <div class="signer-bar-card">
+          <div class="signer-input-wrap">
+            <span class="signer-user-icon">👤</span>
+            <label for="signerNameInput" class="signer-label">Người thử nghiệm:</label>
+            <input type="text" id="signerNameInput" class="signer-name-input" placeholder="Nhập tên của bạn (VD: Huy, Ngọc, P05)..." maxlength="32" autocomplete="off">
+            <span class="signer-saved-badge" id="signerSavedBadge">✓ Đã lưu</span>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button class="pill-toggle-btn active px-3 py-1 small" id="btnToggleRecordConsent" title="Bật/Tắt lưu video phục vụ đánh giá NCKH">💾 Lưu video: BẬT</button>
+            <div class="signer-storage-status">
+              <span class="storage-indicator-dot" id="backendConnDot"></span>
+              <span id="backendConnText">Thư mục lưu: <strong id="currentTargetFolderText">videos/xin_chao/</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Translate Mode Switcher Tabs -->
+        <div class="translate-mode-switcher mb-3" id="translateModeSwitcher">
+          <button type="button" class="mode-tab-btn active" id="tabModeLiveCam" title="Sử dụng Webcam máy tính / điện thoại để dịch cử chỉ trực tiếp">
+            <span class="mode-tab-icon">📷</span>
+            <span>Camera Trực Tiếp</span>
+          </button>
+          <button type="button" class="mode-tab-btn" id="tabModeImportVideo" title="Tải file video lên hoặc chọn video mẫu để hệ thống AI nhận diện">
+            <span class="mode-tab-icon">📁</span>
+            <span>Tải Lên Video (Import Video)</span>
+            <span class="mode-tab-badge">Mới</span>
+          </button>
+        </div>
+
+        <!-- Practice Gesture Selector Bar (Mặc định thu gọn ở Chế độ Nhận diện 1 màn hình rộng) -->
+        <div class="signer-bar-card practice-selector-bar" id="practiceSelectorBar">
+          <div class="d-flex align-items-center gap-2 flex-grow-1 flex-wrap" id="practiceSelectWrap" style="display: none !important;">
+            <span class="fs-5">🎯</span>
+            <label for="practiceGestureSelect" class="signer-label">Cử chỉ đang học:</label>
+            <select id="practiceGestureSelect" class="signer-name-input fw-bold" style="max-width: 340px; cursor: pointer;">
+              <!-- Populated by JavaScript -->
+            </select>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap ms-auto">
+            <div class="d-flex gap-1" id="practiceNavBtns" style="display: none !important;">
+              <button class="pill-toggle-btn px-3 py-2" id="btnPrevGesture" title="Cử chỉ trước">◀ Trước</button>
+              <button class="pill-toggle-btn px-3 py-2" id="btnNextGesture" title="Cử chỉ tiếp theo">Tiếp ▶</button>
+            </div>
+            <button class="pill-toggle-btn px-3 py-2" id="btnToggleTutorialPanel" title="Mở video hướng dẫn song song nếu cần tập theo mẫu">🎓 Mở Video Mẫu Song Song</button>
+          </div>
+        </div>
+
+        <!-- Single Full-Width Camera Studio by default -->
+        <div class="translation-dual-box practice-split-studio single-column-studio" id="practiceStudioBox">
+
+          <!-- Left / Top Panel: Tutorial Video Guide (Hidden by default) -->
+          <div class="trans-card tutorial-guide-card" id="tutorialGuideCard" style="display: none;">
+            <div class="card-column-header mb-2">
+              <div class="d-flex align-items-center gap-2">
+                <span class="fs-3" id="studyGestureIcon">👋</span>
+                <div>
+                  <h2 class="card-column-title mb-0" id="studyGestureTitle">Xin chào</h2>
+                  <span class="text-muted small" id="studyCatBadge">Giao tiếp • Signer P01</span>
+                </div>
+              </div>
+              <button class="btn-tts-speak btn-sm py-1 px-3" id="btnStudySpeakSample" title="Nghe phát âm mẫu">🔊 Nghe mẫu</button>
+            </div>
+
+            <div class="tutorial-video-frame mb-2">
+              <video id="studyTutorialVideo" playsinline loop muted autoplay controls preload="metadata"></video>
+            </div>
+
+            <div class="tutorial-video-toolbar mb-2">
+              <div class="speed-selector">
+                <span class="speed-lbl">Tốc độ mẫu:</span>
+                <button class="speed-btn study-speed-btn" data-speed="0.5">0.5x (Chậm)</button>
+                <button class="speed-btn study-speed-btn" data-speed="0.75">0.75x</button>
+                <button class="speed-btn study-speed-btn active" data-speed="1.0">1.0x (Chuẩn)</button>
+              </div>
+            </div>
+
+            <div class="detail-info-box mb-2 py-2 px-3">
+              <h4 class="mb-1">📖 Cách thực hiện:</h4>
+              <p class="mb-0 small" id="studyGestureDesc">Bàn tay mở, lòng bàn tay hướng về phía trước...</p>
+            </div>
+            <div class="detail-info-box detail-tip-box py-2 px-3">
+              <h4 class="mb-1">💡 Mẹo chuẩn VSLR:</h4>
+              <p class="mb-0 small" id="studyGestureTip">Giữ cánh tay góc 90 độ, vẫy 2 nhịp dứt khoát.</p>
+            </div>
+          </div>
+
+          <div class="trans-card video-card">
+            <div class="card-column-header">
+              <h2 class="card-column-title">Camera Nhận Diện Cử Chỉ</h2>
+              <span class="badge bg-info-subtle text-info-emphasis rounded-pill px-3 py-2" id="practiceMatchBadge" style="display: none;">Đang tập: Xin chào</span>
+            </div>
+
+            <div class="video-display-area" id="cameraViewport">
+              <img id="liveStreamImg" src="" alt="VSLR Realtime Stream" style="display:none;">
+              <video id="liveVideo" autoplay playsinline muted style="display:none;"></video>
+
+              <!-- Standby screen when Webcam is OFF -->
+              <div class="cam-standby-screen" id="camStandbyScreen">
+                <div class="standby-webcam-graphic">
+                  <div class="standby-pulse-circle"></div>
+                  <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2">
+                    <path d="M23 7l-7 5 7 5V7z"></path>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                    <line x1="2" y1="2" x2="22" y2="22" stroke="#f43f5e" stroke-width="2.2" stroke-linecap="round"></line>
+                  </svg>
+                </div>
+                <h3 class="standby-title">Webcam đang TẮT</h3>
+                <p class="standby-desc">Hãy bật webcam để kiểm tra góc máy, sau đó nhấn [BẮT ĐẦU NHẬN DIỆN] khi đã sẵn sàng.</p>
+                <button class="btn-pill-primary btn-start-cam-hero" id="btnHeroStartCam">
+                  ▶ BẬT WEBCAM (W)
+                </button>
+              </div>
+
+              <!-- Rec Indicator Overlay (Top-Left) -->
+              <div class="rec-status-tag" id="recStatusTag" style="display:none;">
+                <span class="rec-blink"></span>
+                <span id="recStatusText">⚪ ĐÃ BẬT CAMERA</span>
+              </div>
+
+              <!-- Live Predicted Text Overlay (Inside Webcam Viewport) -->
+              <div class="cam-prediction-overlay" id="camPredictionOverlay">
+                <div class="predicted-word-hero" id="heroPredictedWord">---</div>
+                <div class="predicted-conf-inline">
+                  Confidence: <span class="conf-val" id="predConfVal">--%</span>
+                </div>
+              </div>
+
+              <!-- Camera Start Prompt -->
+              <div class="cam-overlay-prompt hidden" id="camPrompt">
+                <div class="cam-icon-glow">
+                  <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#009fe3" stroke-width="2">
+                    <path d="M23 7l-7 5 7 5V7z"></path>
+                    <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+                  </svg>
+                </div>
+                <p class="cam-prompt-text">Đang kết nối luồng Camera AI...</p>
+                <button class="btn-sm btn-primary-blue" id="btnStartRealCam">Kết nối lại Camera</button>
+              </div>
+
+              <!-- Realtime FPS / Feature HUD (Bottom) -->
+              <div class="cam-hud-bar">
+                <span>FPS: <strong id="hudFpsVal">0.0</strong></span>
+                <span>Camera: <strong id="hudCamStatus">Chờ bật (Tắt)</strong></span>
+                <span>Hands: <strong id="hudHandsStatus">0 tay</strong></span>
+                <span>Voice: <strong id="hudVoiceStatus">Trúc Ly (48kHz)</strong></span>
+              </div>
+            </div>
+
+            <!-- Cam helper controls -->
+            <div class="video-sub-controls">
+              <button class="pill-toggle-btn btn-webcam-toggle" id="btnToggleCamera" title="Phím tắt: W">📷 Webcam: TẮT (W)</button>
+              <button class="pill-toggle-btn btn-recognize-toggle" id="btnToggleRecognize" title="Bắt đầu / Tạm dừng nhận diện cử chỉ (Phím SPACE)">▶ BẮT ĐẦU NHẬN DIỆN (SPACE)</button>
+              <button class="pill-toggle-btn" id="btnReplayUserClip" style="display:none; background:#f0f9ff; color:#0369a1; border:1px solid #bae6fd; font-weight:700;" title="Xem lại đoạn video cử chỉ bạn vừa thực hiện">🎬 Xem lại vừa làm</button>
+            </div>
+
+            <!-- Compact Sentence & History Row directly below controls -->
+            <div class="sentence-bubble-row">
+              <div class="sentence-header">
+                <span class="sentence-lbl">Câu thoại đã dịch:</span>
+                <div class="d-flex gap-2">
+                  <button class="btn-tts-speak btn-sm py-1 px-3" id="btnSpeakSentence" title="Phím tắt: S">🔊 Phát âm (S)</button>
+                  <button class="btn-clear-sentence" id="btnClearSentence" title="Phím tắt: C">Xóa câu (C)</button>
+                </div>
+              </div>
+              <div class="sentence-words-box" id="sentenceWordsBox">
+                <span class="empty-hint">Chưa có từ nào... (Bật Webcam và nhấn [BẮT ĐẦU NHẬN DIỆN] để dịch cử chỉ)</span>
+              </div>
+              <div class="small text-muted mt-2" style="font-size: 12px;">
+                💡 <strong>Cách ghép nhiều từ thành câu:</strong> Sau khi làm xong 1 cử chỉ, hãy <strong>hạ tay hoặc dừng tay ~0.4 giây</strong> để hệ thống chốt từ vào câu, sau đó tiếp tục làm cử chỉ tiếp theo.
+              </div>
+            </div>
+
+            <!-- Recent Recognized History Strip -->
+            <div class="recent-history-row">
+              <span class="recent-lbl">Lịch sử nhận diện gần đây:</span>
+              <div class="recent-tags-box" id="recentTagsBox">
+                <span class="recent-hint">Sẵn sàng...</span>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- SCREEN: IMPORT VIDEO RECOGNITION STUDIO                  -->
+        <!-- ======================================================== -->
+        <div class="video-import-studio" id="videoImportStudio" style="display: none; width: 100%;">
+
+          <div class="trans-card import-main-card">
+
+            <div class="card-column-header mb-3 flex-wrap gap-2">
+              <div>
+                <h2 class="card-column-title mb-1">Nhận Diện Cử Chỉ Từ Video</h2>
+                <p class="text-muted small mb-0">Tải lên video cử chỉ (.mp4, .mov, .webm) hoặc thử nhanh với các video mẫu VSLR để AI phân tích.</p>
+              </div>
+              <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-3 py-2 fw-semibold">MediaPipe Holistic v3 + BiLSTM</span>
+            </div>
+
+            <!-- Quick Samples Bar -->
+            <div class="import-samples-strip mb-3">
+              <span class="samples-title">Thử nhanh video mẫu chuẩn VSLR:</span>
+              <div class="samples-pills-wrap" id="importSamplesWrap">
+                <button type="button" class="btn-sample-chip" data-sample-id="xin_chao">👋 Xin chào</button>
+                <button type="button" class="btn-sample-chip" data-sample-id="cam_on">🙏 Cảm ơn</button>
+                <button type="button" class="btn-sample-chip" data-sample-id="toi_khoe">💪 Tôi khỏe</button>
+                <button type="button" class="btn-sample-chip" data-sample-id="ban_ten_gi">🏷️ Bạn tên gì</button>
+                <button type="button" class="btn-sample-chip" data-sample-id="goi_xe_cuu_thuong">🚑 Gọi xe cứu thương</button>
+                <button type="button" class="btn-sample-chip" data-sample-id="ve_nha_can_than">🏠 Về nhà cẩn thận</button>
+                <button type="button" class="btn-sample-chip" data-sample-id="lau_roi_khong_gap">⏳ Lâu rồi không gặp</button>
+              </div>
+            </div>
+
+            <!-- Dropzone Area (Visible when no video loaded yet) -->
+            <div class="video-dropzone" id="videoDropzone">
+              <input type="file" id="videoFileInput" accept="video/mp4,video/quicktime,video/webm,video/avi,video/x-matroska" style="display: none;">
+              <div class="dropzone-inner">
+                <div class="dropzone-icon-circle">
+                  <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#009fe3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                </div>
+                <h3 class="dropzone-title">Kéo và thả file video vào đây</h3>
+                <p class="dropzone-desc">Hỗ trợ các định dạng <strong>MP4, MOV, WEBM, AVI</strong> (Khuyến nghị: video từ 1 - 5 giây, thấy rõ 2 tay & nửa thân trên)</p>
+                <button type="button" class="btn-pill-primary btn-sm px-4 py-2 mt-2" id="btnBrowseFile">
+                  📂 Chọn file video từ máy
+                </button>
+              </div>
+            </div>
+
+            <!-- Video Workspace (Visible once a video is selected or sample chosen) -->
+            <div class="import-workspace" id="importWorkspace" style="display: none;">
+
+              <div class="import-split-grid">
+
+                <!-- Left: Video Player & Source Info -->
+                <div class="import-player-col">
+                  <div class="import-video-frame position-relative">
+                    <video id="importVideoPlayer" playsinline loop controls preload="auto"></video>
+                    <div class="import-codec-fallback" id="importCodecNotice" style="display: none;">
+                      <div class="analyzing-spinner mb-2"></div>
+                      <p class="codec-notice-title mb-1 fw-bold">Đang tải và tối ưu hiển thị video...</p>
+                      <p class="codec-notice-desc small mb-0">Hệ thống đang chuyển mã chuẩn nén để phát mượt mà trên trình duyệt của bạn (mất ~0.5s).</p>
+                    </div>
+                  </div>
+
+                  <div class="import-file-meta-bar">
+                    <div class="file-meta-info">
+                      <div class="text-truncate">
+                        <strong id="importFileNameText">video.mp4</strong>
+                        <span class="file-size-badge" id="importFileSizeBadge">-- MB</span>
+                      </div>
+                    </div>
+                    <button type="button" class="btn-change-video" id="btnChangeVideo" title="Chọn video khác">
+                      Đổi video
+                    </button>
+                  </div>
+
+                  <div class="import-actions-row">
+                    <button type="button" class="btn-pill-primary w-100 py-3" id="btnStartVideoRecognize">
+                      BẮT ĐẦU NHẬN DIỆN VIDEO
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Right: Analysis & Results Column -->
+                <div class="import-result-col">
+
+                  <!-- Standby State -->
+                  <div class="import-state-box standby-state" id="importStandbyBox">
+                    <div class="state-icon">🤖</div>
+                    <h4>Sẵn sàng phân tích cử chỉ</h4>
+                    <p class="small text-muted mb-0">Nhấn nút <strong>[BẮT ĐẦU NHẬN DIỆN VIDEO]</strong> để hệ thống trích xuất đặc trưng MediaPipe Holistic và phân loại cử chỉ qua mô hình BiLSTM.</p>
+                  </div>
+
+                  <!-- Loading / Analyzing State -->
+                  <div class="import-state-box analyzing-state" id="importAnalyzingBox" style="display: none;">
+                    <div class="analyzing-spinner"></div>
+                    <h4 class="mt-3 mb-1">Đang phân tích video...</h4>
+                    <p class="small text-muted mb-2" id="importAnalyzingStepText">Đang trích xuất khung xương MediaPipe Holistic v3...</p>
+                    <div class="analyzing-progress-bar">
+                      <div class="analyzing-progress-fill"></div>
+                    </div>
+                  </div>
+
+                  <!-- Result Showcase Card -->
+                  <div class="import-state-box result-state" id="importResultBox" style="display: none;">
+
+                    <div class="result-header-row">
+                      <span class="result-status-badge" id="importStatusBadge">✓ Nhận diện thành công</span>
+                      <span class="result-time-badge" id="importTimeBadge">⏱ 1.2s</span>
+                    </div>
+
+                    <div class="result-hero-display">
+                      <div class="result-hero-text">
+                        <div class="result-label-title" id="importResultLabel">Xin chào</div>
+                        <div class="result-cat-subtitle" id="importResultCat">Chủ đề: Giao tiếp • 24 Nhãn chuẩn VSLR</div>
+                      </div>
+                    </div>
+
+                    <div class="result-confidence-card">
+                      <div class="conf-card-head">
+                        <span>Độ tin cậy (Confidence):</span>
+                        <strong class="conf-score-text" id="importConfidenceText">97.6%</strong>
+                      </div>
+                      <div class="conf-progress-track">
+                        <div class="conf-progress-bar" id="importConfidenceBar" style="width: 97.6%;"></div>
+                      </div>
+                    </div>
+
+                    <!-- Action buttons -->
+                    <div class="result-action-buttons">
+                      <button type="button" class="btn-tts-speak py-2 px-3 flex-grow-1" id="btnImportSpeak">
+                        🔊 Nghe phát âm (Trúc Ly)
+                      </button>
+                      <button type="button" class="btn-pill-secondary py-2 px-3 flex-grow-1" id="btnImportAddToSentence">
+                        ➕ Thêm vào câu thoại
+                      </button>
+                    </div>
+
+                  </div>
+
+                  <!-- Error State -->
+                  <div class="import-state-box error-state" id="importErrorBox" style="display: none;">
+                    <div class="error-icon">⚠️</div>
+                    <h4 class="text-danger mb-2">Không thể nhận diện video</h4>
+                    <p class="small text-muted mb-3" id="importErrorMessage">Không tìm thấy đủ chuyển động bàn tay trong video.</p>
+                    <div class="alert alert-info py-2 px-3 small text-start mb-3" id="importErrorHint">
+                      💡 <strong>Mẹo:</strong> Hãy chọn video có người đứng trước máy quay từ thắt lưng trở lên, đủ ánh sáng và thực hiện cử chỉ rõ ràng.
+                    </div>
+                    <button type="button" class="pill-toggle-btn px-4 py-2" id="btnRetryImport">
+                      ↺ Thử lại video khác
+                    </button>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <p class="model-footnote-text mt-3">
+          Hệ thống nhận diện cử chỉ VSLR chuẩn hóa (BiLSTM + MediaPipe Holistic v3) — Đại học Cần Thơ.
+        </p>
+
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- SCREEN 4: COMPACT DICTIONARY (24 VSLR Gestures)          -->
+    <!-- ======================================================== -->
+    <section id="view-dictionary" class="page-view">
+      <div class="dictionary-container">
+
+        <div class="dict-header">
+          <div>
+            <h2 class="dict-title">Từ điển 24 Cử chỉ Chuẩn hoá (VSLR)</h2>
+            <p class="dict-sub">Bộ nhãn chuẩn NFC thuộc đề tài NCKH tại Đại học Cần Thơ • 24 video hướng dẫn phân bổ đều 4 người ký (P01, P02, P03, P04)</p>
+          </div>
+          <div class="dict-controls-right">
+            <div class="dict-view-switcher" role="group" aria-label="Chế độ hiển thị">
+              <button class="dict-view-btn active" id="btnViewCards" data-dict-view="cards" title="Hiển thị dạng thẻ gọn gàng">
+                <span>📋 Thẻ từ điển</span>
+              </button>
+              <button class="dict-view-btn" id="btnViewVideos" data-dict-view="videos" title="Hiển thị lưới video hướng dẫn trực tiếp">
+                <span>🎬 Lưới Video</span>
+              </button>
+            </div>
+            <div class="dict-search-wrap">
+              <input type="text" id="dictFilterInput" placeholder="Tìm cử chỉ (VD: Xin chào, Cảm ơn...)" aria-label="Tìm cử chỉ">
+            </div>
+          </div>
+        </div>
+
+        <!-- Gesture Grid -->
+        <div class="dict-grid" id="dictGridContainer">
+          <!-- Populated by JavaScript -->
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- GESTURE DETAIL POPUP (WITH HD VIDEO TUTORIAL) -->
+  <div class="modal-layer" id="gestureDetailModal">
+    <div class="modal-card modal-card-video">
+      <div class="modal-head">
+        <div class="modal-head-info">
+          <div class="detail-badges-row">
+            <span class="detail-cat-badge" id="detailCatBadge">Giao tiếp</span>
+            <span class="detail-signer-badge" id="detailSignerBadge">🎬 Video mẫu chuẩn: Signer P01</span>
+          </div>
+          <div class="detail-title-row">
+            <span class="detail-title-icon" id="detailGestureIcon">👋</span>
+            <h3 class="modal-head-title" id="detailGestureTitle">Xin chào</h3>
+          </div>
+        </div>
+        <button class="modal-close" id="closeDetailModal" title="Đóng (ESC)">&times;</button>
+      </div>
+      <div class="modal-body-content modal-video-layout">
+        <!-- Video Player Showcase -->
+        <div class="tutorial-video-column">
+          <div class="tutorial-video-frame">
+            <video id="detailTutorialVideo" playsinline loop muted autoplay controls preload="metadata"></video>
+          </div>
+          <div class="tutorial-video-toolbar">
+            <div class="speed-selector">
+              <span class="speed-lbl">Tốc độ:</span>
+              <button class="speed-btn" data-speed="0.5">0.5x (Chậm)</button>
+              <button class="speed-btn" data-speed="0.75">0.75x</button>
+              <button class="speed-btn active" data-speed="1.0">1.0x (Chuẩn)</button>
+            </div>
+            <button class="replay-btn" id="btnReplayTutorial" title="Phát lại từ đầu">
+              ↺ Xem lại
+            </button>
+          </div>
+        </div>
+
+        <!-- Text Instructions -->
+        <div class="detail-text-group">
+          <div class="detail-info-box">
+            <h4>📖 Hướng dẫn thực hiện:</h4>
+            <p id="detailGestureDesc">Mô tả cử chỉ...</p>
+          </div>
+          <div class="detail-info-box detail-tip-box">
+            <h4>💡 Mẹo theo chuẩn VSLR:</h4>
+            <p id="detailGestureTip">Mẹo kỹ thuật...</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-sm btn-voice-outline" id="btnDetailSpeak">🔊 Nghe phát âm (Trúc Ly)</button>
+        <button class="btn-sm btn-primary-blue" id="btnDetailPractice">📷 Thực hành trên Camera</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONSENT MODAL: XIN PHÉP LƯU VIDEO ĐÁNH GIÁ NCKH -->
+  <div class="modal-layer" id="consentModal">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-head">
+        <h3 class="modal-head-title">🛡️ Thông báo Lưu Video Đánh Giá</h3>
+      </div>
+      <div class="modal-body-content">
+        <p class="mb-3">
+          Để phục vụ việc phân tích sai số và đánh giá độ chính xác của đề tài <strong>Nghiên cứu Khoa học VSLR (ĐH Cần Thơ)</strong>, hệ thống có tính năng lưu lại các đoạn video ngắn khi bạn thực hiện cử chỉ.
+        </p>
+        <div class="p-3 bg-light rounded-3 small text-secondary mb-2">
+          ✓ Video chỉ dùng cho mục đích nghiên cứu học thuật nội bộ.<br>
+          ✓ Nếu đồng ý: Video sẽ được lưu để đánh giá kết quả.<br>
+          ✓ Nếu không đồng ý: Hệ thống chỉ nhận diện trực tiếp và <strong>không lưu video</strong>.
+        </div>
+      </div>
+      <div class="modal-foot d-flex justify-content-end gap-2">
+        <button class="btn-sm btn-voice-outline" id="btnConsentDecline">✕ Không lưu video</button>
+        <button class="btn-sm btn-primary-blue" id="btnConsentAccept">✓ Đồng ý lưu video</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPLAY MODAL: XEM LẠI VIDEO CỬ CHỈ VỪA THỰC HIỆN -->
+  <div class="modal-layer" id="userReplayModal">
+    <div class="modal-card" style="max-width: 600px;">
+      <div class="modal-head">
+        <h3 class="modal-head-title" id="userReplayTitle">🎬 Xem lại cử chỉ vừa thực hiện</h3>
+        <button class="modal-close" id="closeUserReplayModal">&times;</button>
+      </div>
+      <div class="modal-body-content">
+        <div class="tutorial-video-frame mb-2">
+          <video id="userReplayVideo" playsinline controls autoplay loop style="width:100%; height:100%; object-fit:cover;"></video>
+        </div>
+        <p class="small text-muted mb-0 text-center" id="userReplaySubtext">Đoạn video cử chỉ bạn vừa thực hiện trước Camera.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-sm btn-primary-blue" id="btnCloseReplayBottom">Đóng & Tiếp tục tập</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <span>Copyright © 2026 <strong>Realtime Communication System</strong> — Can Tho University (CTU)</span>
+      <span class="footer-engine">Model: BiLSTM 24 Gestures • MediaPipe Holistic v3</span>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="app.js?v=4.5"></script>
+</body>
+</html>
